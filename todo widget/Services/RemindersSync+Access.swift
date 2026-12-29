@@ -14,6 +14,7 @@ extension RemindersSync {
         switch authStatus {
         case .fullAccess:
             accessConfirmed = true
+            activateStoreIfNeeded()   // init 시점 store 가 권한 이전 상태로 캐시돼 0개로 보이는 것 방지
             eventStore.markAccessGranted()
             status = .granted
             lastRequestError = nil
@@ -76,6 +77,7 @@ extension RemindersSync {
             status = .granted
             lastRequestError = nil
             resetEventStoreAfterPermissionChange()
+            storeActivated = true   // 위에서 store 를 새로 만들었으므로 .fullAccess 경로의 중복 재생성 방지
             eventStore.markAccessGranted()
             return .granted
         } catch {

@@ -57,7 +57,7 @@ struct CalendarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 4)
 
-            if !calendar.isDate(store.state.displayedMonth, equalTo: Date(), toGranularity: .month) {
+            if !calendar.isDate(store.state.displayedMonth, equalTo: DayClock.shared.today, toGranularity: .month) {
                 navButton("largecircle.fill.circle", size: 11) { store.send(.jumpToToday) }
                     .help("오늘로")
             }
@@ -153,7 +153,7 @@ struct CalendarView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(sectionTitle(for: day))
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(calendar.isDateInToday(day) ? DT.blueText : DesignTokens.textMeta)
+                .foregroundStyle(dayOffsetFromToday(day) == 0 ? DT.blueText : DesignTokens.textMeta)
                 .padding(.top, 6)
                 .padding(.bottom, 2)
 
@@ -164,9 +164,17 @@ struct CalendarView: View {
     }
 
     private func sectionTitle(for day: Date) -> String {
-        if calendar.isDateInToday(day) { return "오늘 · " + CalendarFormatters.sectionDate.string(from: day) }
-        if calendar.isDateInTomorrow(day) { return "내일 · " + CalendarFormatters.sectionDate.string(from: day) }
-        return CalendarFormatters.sectionDate.string(from: day)
+        switch dayOffsetFromToday(day) {
+        case 0: return "오늘 · " + CalendarFormatters.sectionDate.string(from: day)
+        case 1: return "내일 · " + CalendarFormatters.sectionDate.string(from: day)
+        default: return CalendarFormatters.sectionDate.string(from: day)
+        }
+    }
+
+    // 오늘 자정 기준 일수 차(0=오늘, 1=내일). DayClock.shared.today 를 읽어 위젯이 종일 떠 있어도
+    // 자정이 지나면 아젠다 헤더("오늘"/"내일")가 다시 그려지게 한다.
+    private func dayOffsetFromToday(_ day: Date) -> Int {
+        calendar.dateComponents([.day], from: DayClock.shared.today, to: calendar.startOfDay(for: day)).day ?? 0
     }
 
     private var emptyAgenda: some View {

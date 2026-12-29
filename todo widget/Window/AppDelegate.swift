@@ -40,6 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         windowController.restorePresentation()
+        // 절전/잠금으로 자정의 NSCalendarDayChanged 를 놓쳤어도, 활성화 시 날짜를 재검증해
+        // 상대 날짜 표기("내일"→"오늘")를 맞춘다. (첫 호출에서 DayClock 옵저버도 설치됨.)
+        DayClock.shared.refresh()
         // 앱 시작 시 권한이 거부됐다가 사용자가 System Settings 에서 켜준 경우 자동 복구용.
         Task { @MainActor in
             await RemindersSync.shared.refresh()

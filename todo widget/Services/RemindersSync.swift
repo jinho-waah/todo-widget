@@ -31,7 +31,20 @@ final class RemindersSync {
     /// 새 실행마다 false 로 시작해 실제 권한 상태를 다시 확인한다.
     @ObservationIgnored var accessConfirmed = false
 
+    /// 이번 세션에서 권한 확인 후 EKEventStore 를 한 번 새로 만들었는지.
+    /// EKEventStore 는 생성 시점의 권한 상태를 캐시한다. 앱 시작 시 이미 .fullAccess 라도
+    /// init 시점에 만들어진 store 가 미리알림/리스트를 0개로 보는 경우가 있어(연동 안 됨),
+    /// granted 로 확인되면 경로와 무관하게 store 를 한 번 재생성한다. 세션당 1회.
+    @ObservationIgnored var storeActivated = false
+
     private init() {}
+
+    /// granted 확정 시 호출 — 캐시된(권한 이전) store 를 새로 만들어 캘린더/미리알림이 보이게 한다.
+    func activateStoreIfNeeded() {
+        guard !storeActivated else { return }
+        storeActivated = true
+        resetEventStoreAfterPermissionChange()
+    }
 
     func start(with context: ModelContext) {
         modelContext = context

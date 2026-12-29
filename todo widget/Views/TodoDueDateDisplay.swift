@@ -18,32 +18,34 @@ struct TodoDueDateDisplay: View {
     }
 
     private var displayInfo: (text: String, color: Color, font: Font) {
-        if isCompleted {
-            return (formattedDueDate(overdue: false), DesignTokens.textMetaCompleted, DesignTokens.dateFont)
-        }
+        // DayClock.shared.today 를 읽어 Observation 의존성으로 등록 — 자정이 지나면
+        // 위젯이 떠 있어도 "내일"→"오늘"→"지남" 으로 다시 그려진다.
+        let offset = dayOffset(to: dueDate)
 
-        let calendar = Calendar.current
-        if calendar.isDateInToday(dueDate) {
-            return (formattedDueDate(overdue: false), DesignTokens.systemBlue, DesignTokens.dateFontEmphasized)
+        if isCompleted {
+            return (formattedDueDate(offset: offset, overdue: false), DesignTokens.textMetaCompleted, DesignTokens.dateFont)
         }
-        if dueDate < calendar.startOfDay(for: Date()) {
-            return (formattedDueDate(overdue: true), DesignTokens.systemRed, DesignTokens.dateFontEmphasized)
+        if offset == 0 {
+            return (formattedDueDate(offset: offset, overdue: false), DesignTokens.systemBlue, DesignTokens.dateFontEmphasized)
         }
-        return (formattedDueDate(overdue: false), DesignTokens.textMeta, DesignTokens.dateFont)
+        if offset < 0 {
+            return (formattedDueDate(offset: offset, overdue: true), DesignTokens.systemRed, DesignTokens.dateFontEmphasized)
+        }
+        return (formattedDueDate(offset: offset, overdue: false), DesignTokens.textMeta, DesignTokens.dateFont)
     }
 
-    private func formattedDueDate(overdue: Bool) -> String {
+    /// 오늘 자정 기준 마감일까지의 정수 일수 차(0=오늘, 1=내일, -1=어제, <0=지남).
+    private func dayOffset(to date: Date) -> Int {
         let calendar = Calendar.current
+        let dueDay = calendar.startOfDay(for: date)
+        return calendar.dateComponents([.day], from: DayClock.shared.today, to: dueDay).day ?? 0
+    }
 
+    private func formattedDueDate(offset: Int, overdue: Bool) -> String {
         var text: String
-        if calendar.isDateInToday(dueDate) {
-            text = relativeDayString(daysFromToday: 0)
-        } else if calendar.isDateInTomorrow(dueDate) {
-            text = relativeDayString(daysFromToday: 1)
-        } else if calendar.isDateInYesterday(dueDate) {
-            text = relativeDayString(daysFromToday: -1)
-        } else {
-            text = formattedDate(dueDate)
+        switch offset {
+        case -1, 0, 1: text = relativeDayString(daysFromToday: offset)
+        default:       text = formattedDate(dueDate)
         }
 
         if let time = timeString(dueDate) {
@@ -73,7 +75,7 @@ struct TodoDueDateDisplay: View {
 
     private func formattedDate(_ date: Date) -> String {
         let calendar = Calendar.current
-        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: Date())
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: DayClock.shared.today)
         return DateFormatters.formatter(sameYear: sameYear).string(from: date)
     }
 

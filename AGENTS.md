@@ -49,3 +49,4 @@ UI strings are Korean by default. Date formatting (and a few inline strings like
 - `DesignTokens.toggleSpring` is used for all interactive animations — don't use other animation curves for consistency.
 - Sub-todos are capped at 20 per `Todo` (the add-sub button hides past that threshold in `TodoRowView`).
 - Schema changes should add a new `VersionedSchema` and a migration stage in `TodoSchema.swift`, not rely on the destructive store-delete fallback.
+- Day-relative wording ("오늘/내일/어제/지남" in `TodoDueDateDisplay`, the calendar today-ring, and the agenda "오늘/내일" headers) must derive from `DayClock.shared.today` — a `@MainActor @Observable` clock that updates on `.NSCalendarDayChanged`. This widget stays open for days, and SwiftUI only re-renders on a tracked-dependency change, so relative dates computed off a bare `Date()`/`isDateInToday` go stale at midnight (the "내일 never becomes 오늘" bug).

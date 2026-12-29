@@ -50,7 +50,7 @@ struct CalendarGridView: View {
                 CalendarDayCell(
                     dayNumber: calendar.component(.day, from: day),
                     isInDisplayedMonth: calendar.isDate(day, equalTo: displayedMonth, toGranularity: .month),
-                    isToday: calendar.isDateInToday(day),
+                    isToday: calendar.isDate(day, inSameDayAs: DayClock.shared.today),
                     isSelected: calendar.isDate(day, inSameDayAs: selectedDate),
                     isHoliday: service.isHoliday(on: day),
                     eventColors: service.eventColors(forDay: day),
